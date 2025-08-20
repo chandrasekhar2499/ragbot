@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-streamlit
+  labels:
+    app: rag-streamlit
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: rag-streamlit
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: rag-streamlit
+    spec:
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8501
+          env:
+            - name: EMBEDDING_MODEL
+              value: "{{ .Values.env.EMBEDDING_MODEL }}"
+            - name: CHAT_MODEL
+              value: "{{ .Values.env.CHAT_MODEL }}"
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.openaiSecretName }}
+                  key: OPENAI_API_KEY
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8501
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8501
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+{{ toYaml .Values.resources | indent 12 }}
